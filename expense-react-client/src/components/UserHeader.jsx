@@ -31,17 +31,16 @@ function UserHeader() {
                 <div className="collapse navbar-collapse" id="userNavbar">
                     {/* Primary App Navigation */}
                     <ul className="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
-                        {/* <li className="nav-item">
-                            <Link
-                                className={`nav-link px-3 ${isActive(
-                                    "/dashboard"
-                                )}`}
-                                to="/dashboard"
-                            >
-                                <i className="bi bi-speedometer2 me-1"></i>{" "}
-                                Groups
+                        <li className="nav-item">
+                            <Link className="nav-link px-3" to="/dashboard">
+                                <i className="bi bi-people me-1"></i> Groups
                             </Link>
-                        </li> */}
+                        </li>
+                        <li className="nav-item">
+                            <Link className="nav-link px-3" to="/personal-finance">
+                                <i className="bi bi-wallet2 me-1"></i> Personal Finance
+                            </Link>
+                        </li>
                     </ul>
 
                     {/* User Profile Dropdown */}

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# The client and API are checked independently, matching how they deploy.
+jobs:
+  server:
+    name: API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: expense-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: expense-server/package-lock.json
+
+      - run: npm ci
+
+      # There is no test suite yet, so verify every source file at least parses.
+      - name: Syntax check
+        run: |
+          find . -path ./node_modules -prune -o -name '*.js' -print \
+            | xargs -n1 node --check
+
+  client:
+    name: Client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: expense-react-client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: expense-react-client/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npx eslint src
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SERVER_ENDPOINT: http://localhost:5001
+          VITE_GOOGLE_CLIENT_ID: ci-placeholder
+          VITE_RAZORPAY_KEY_ID: ci-placeholder

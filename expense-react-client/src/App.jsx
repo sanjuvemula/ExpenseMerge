@@ -4,7 +4,7 @@ import Login from "./pages/Login";
 import Register from "./pages/register";
 import AppLayout from "./components/AppLayout";
 import { useEffect, useState } from "react";
-import Dashboard from "./pages/Dashboard";
+import PersonalFinance from "./pages/PersonalFinance";
 import Logout from "./pages/Logout";
 import UserLayout from "./components/UserLayout";
 import axios from "axios";
@@ -121,6 +121,19 @@ function App() {
                     userDetails ? (
                         <UserLayout>
                             <GroupExpenses />
+                        </UserLayout>
+                    ) : (
+                        <Navigate to="/login" />
+                    )
+                }
+            />
+
+            <Route
+                path="/personal-finance"
+                element={
+                    userDetails ? (
+                        <UserLayout>
+                            <PersonalFinance />
                         </UserLayout>
                     ) : (
                         <Navigate to="/login" />

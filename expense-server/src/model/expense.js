@@ -16,7 +16,9 @@ const expenseSchema = new mongoose.Schema({
         }
     ],
     paidBy: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now() }
+    // Pass the function itself (not Date.now()), otherwise every document
+    // gets the timestamp of when the server started.
+    createdAt: { type: Date, default: Date.now }
 })
 
 module.exports = mongoose.model('Expense', expenseSchema);

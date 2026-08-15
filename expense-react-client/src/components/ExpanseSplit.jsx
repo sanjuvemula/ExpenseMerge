@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { serverEndpoint } from "../config/appConfig";
 
@@ -6,34 +6,13 @@ function ExpenseSplitSection({ groupId, onSplitChange }) {
     const [members, setMembers] = useState([]);
     const [selectedMembers, setSelectedMembers] = useState({});
 
-    const fetchGroupMembers = async () => {
-        try {
-            const response = await axios.get(
-                `${serverEndpoint}/groups/${groupId}`,
-                { withCredentials: true }
-            );
-            const groupMembers = response.data.membersEmail;
-            setMembers(groupMembers);
-
-            const initialData = {};
-            const splitArray = [];
-            groupMembers.forEach((email) => {
-                initialData[email] = {
-                    included: true,
-                    amount: 0
-                };
-                splitArray.push({
-                    email: email,
-                    amount: 0
-                });
-            });
-            setSelectedMembers(initialData);
-            onSplitChange(splitArray);
-
-        } catch (error) {
-            console.log(error);
-        }
-    };
+    // Parents typically pass an inline arrow here, so its identity changes on
+    // every render. Holding it in a ref lets the effect below depend only on
+    // groupId without going stale or re-fetching on each render.
+    const onSplitChangeRef = useRef(onSplitChange);
+    useEffect(() => {
+        onSplitChangeRef.current = onSplitChange;
+    });
 
     const handleToggle = (email, checked) => {
         const updated = {
@@ -81,8 +60,49 @@ function ExpenseSplitSection({ groupId, onSplitChange }) {
     };
 
     useEffect(() => {
-        if (!groupId) return; 
+        if (!groupId) return;
+
+        // Guards against a slow response for a previous groupId landing after
+        // a newer one and overwriting the correct member list.
+        let cancelled = false;
+
+        const fetchGroupMembers = async () => {
+            try {
+                const response = await axios.get(
+                    `${serverEndpoint}/groups/${groupId}`,
+                    { withCredentials: true }
+                );
+
+                if (cancelled) return;
+
+                const groupMembers = response.data.membersEmail;
+
+                const initialData = {};
+                const splitArray = [];
+                groupMembers.forEach((email) => {
+                    initialData[email] = {
+                        included: true,
+                        amount: 0
+                    };
+                    splitArray.push({
+                        email: email,
+                        amount: 0
+                    });
+                });
+
+                setMembers(groupMembers);
+                setSelectedMembers(initialData);
+                onSplitChangeRef.current(splitArray);
+            } catch (error) {
+                console.log(error);
+            }
+        };
+
         fetchGroupMembers();
+
+        return () => {
+            cancelled = true;
+        };
     }, [groupId]);
 
     return (

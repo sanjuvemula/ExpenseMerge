@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const { validationResult } = require('express-validator');
 const { ADMIN_ROLE } = require('../services/utility/userRoles');
+const { cookieOptions, clearCookieOptions } = require('../config/cookieConfig');
 
 const authController = {
     login: async (request, response) => {
@@ -40,12 +41,7 @@ const authController = {
                 { expiresIn: '1h' }
             );
 
-            response.cookie('jwtToken', token, {
-                httpOnly: true,
-                secure: true,
-                domain: 'localhost',
-                path: '/'
-            });
+            response.cookie('jwtToken', token, cookieOptions);
             return response.status(200).json({
                 message: 'User authenticated',
                 user: user
@@ -127,7 +123,7 @@ const authController = {
 
     logout: async (request, response) => {
         try {
-            response.clearCookie('jwtToken');
+            response.clearCookie('jwtToken', clearCookieOptions);
             response.json({ message: 'Logout successfull' });
         } catch (error) {
             console.log(error);
@@ -174,12 +170,7 @@ const authController = {
                 { expiresIn: '1h' }
             );
 
-            response.cookie('jwtToken', token, {
-                httpOnly: true,
-                secure: true,
-                domain: 'localhost',
-                path: '/'
-            });
+            response.cookie('jwtToken', token, cookieOptions);
             return response.status(200).json({
                 message: 'User authenticated',
                 user: user

@@ -1,0 +1,51 @@
+# Runs the whole stack locally. The client and API are still separate images
+# that can be deployed independently; compose only wires them together for
+# convenience during development.
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build: ./expense-server
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    env_file:
+      - ./expense-server/.env
+    environment:
+      # Override the host-oriented values from .env so the container talks to
+      # the mongo service instead of the developer's own machine.
+      MONGO_DB_CONNECTION_URI: mongodb://mongo:27017/expense-app
+      CLIENT_URL: http://localhost:5173
+      PORT: 5001
+      # Left as development so cookies keep SameSite=Lax over plain http.
+      NODE_ENV: development
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./expense-react-client
+      args:
+        VITE_SERVER_ENDPOINT: http://localhost:5001
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_RAZORPAY_KEY_ID: ${VITE_RAZORPAY_KEY_ID:-}
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo-data:

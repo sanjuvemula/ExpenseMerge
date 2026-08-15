@@ -10,6 +10,7 @@ const expenseRoutes = require('./src/routes/expenseRoutes');
 const rbacRoutes = require('./src/routes/rbacRoutes');
 const paymentsRoutes = require('./src/routes/paymentRoutes');
 const profileRoutes = require('./src/routes/profileRoutes');
+const personalExpenseRoutes = require('./src/routes/personalExpenseRoutes');
 
 mongoose.connect(process.env.MONGO_DB_CONNECTION_URI)
     .then(() => console.log('MongoDB Connected'))
@@ -43,7 +44,12 @@ app.use('/expenses', expenseRoutes);
 app.use('/users', rbacRoutes);
 app.use('/payments', paymentsRoutes);
 app.use('/profile', profileRoutes);
+app.use('/personal-expenses', personalExpenseRoutes);
 
-app.listen(5001, () => {
-    console.log('Server is running on port 5001');
+// Hosting platforms assign the port through the environment, so honour PORT
+// when it is set and fall back to 5001 for local development.
+const PORT = process.env.PORT || 5001;
+
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
 });
