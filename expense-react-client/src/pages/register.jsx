@@ -1,9 +1,10 @@
 import { useState } from "react";
 import axios from "axios";
 import { serverEndpoint } from "../config/appConfig";
-import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+
 function Register() {
-    const dispatch = useDispatch();
+    const navigate = useNavigate();
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -54,16 +55,14 @@ function Register() {
                     password: formData.password,
                 };
 
-                const response = await axios.post(
-                    `${serverEndPoint}/auth/register`,
+                await axios.post(
+                    `${serverEndpoint}/auth/register`,
                     body
                 );
 
-                dispatch({
-                    type:SET_USER,
-                    payload: response.data.user
-                })
-
+                // The register endpoint does not issue an auth cookie, so send
+                // the user to the login screen instead of marking them signed in.
+                navigate("/login");
             } catch (err) {
                 if (err.response?.data?.errors) {
                     setErrors({

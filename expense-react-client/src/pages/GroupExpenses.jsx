@@ -24,6 +24,7 @@ function GroupExpenses() {
             );
             setExpenses(response.data);
         } catch (err) {
+            console.log(err);
             setError("Failed to load expenses");
         } finally {
             setLoading(false);

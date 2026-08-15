@@ -14,7 +14,7 @@ function Login() {
         password: "",
     });
     const [errors, setErrors] = useState({});
-    const [message, setMessage] = useState("");
+    const [message] = useState("");
 
     const handleChange = (event) => {
         const name = event.target.name;
