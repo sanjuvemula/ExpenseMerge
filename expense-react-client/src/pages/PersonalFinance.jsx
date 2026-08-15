@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { serverEndpoint } from "../config/appConfig";
 import PersonalExpenseSummary from "../components/PersonalExpenseSummary";
+import { EXPENSE_CATEGORIES } from "../constants/expenseCategories";
 
 const MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -23,7 +24,9 @@ function PersonalFinance() {
 
     const [expenses, setExpenses] = useState([]);
     const [summary, setSummary] = useState({ total: 0, count: 0, byCategory: [] });
-    const [categories, setCategories] = useState([]);
+    // Seeded from the local list so the dropdown is never empty; the request
+    // below refreshes it from the API when that succeeds.
+    const [categories, setCategories] = useState(EXPENSE_CATEGORIES);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -73,8 +76,11 @@ function PersonalFinance() {
                     `${serverEndpoint}/personal-expenses/categories`,
                     { withCredentials: true }
                 );
-                setCategories(response.data.categories ?? []);
+                if (response.data.categories?.length) {
+                    setCategories(response.data.categories);
+                }
             } catch (error) {
+                // Not fatal: the locally seeded list keeps the form usable.
                 console.log(error);
             }
         };
