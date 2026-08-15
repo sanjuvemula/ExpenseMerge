@@ -1,4 +1,5 @@
 const groupDao = require("../dao/groupDao");
+const userDao = require("../dao/userDao");
 
 const groupController = {
 
@@ -6,6 +7,23 @@ const groupController = {
         try {
             const user = request.user;
             const { name, description, membersEmail, thumbnail } = request.body;
+
+            const userInfo = await userDao.findByEmail(user.email);
+            if (!userInfo) {
+                return response.status(404).json({ message: 'User not found' });
+            }
+
+            // This is to ensure backward compatibility for already created users
+            // not having credits attribute.
+            if (userInfo.credits === undefined) {
+                userInfo.credits = 1;
+            }
+
+            if (Number(userInfo.credits) === 0) {
+                return response.status(400).json({
+                    message: 'You do not have enough credits to perform this operation'
+                });
+            }
 
             let allMembers = [user.email];
             if (membersEmail && Array.isArray(membersEmail)) {
@@ -25,6 +43,9 @@ const groupController = {
                     isPaid: false
                 }
             });
+
+            userInfo.credits -= 1;
+            await userInfo.save();
 
             response.status(201).json({
                 message: 'Group created successfully',
@@ -71,9 +92,31 @@ const groupController = {
     getGroupsByUser: async (request, response) => {
         try {
             const email = request.user.email;
-            const groups = await groupDao.getGroupByEmail(email);
-            response.status(200).json(groups);
+
+            const page = parseInt(request.query.page) || 1;
+            const limit = parseInt(request.query.limit) || 10;
+            const skip = (page - 1) * limit;
+
+            const sortBy = request.query.sortBy || 'newest';
+            let sortOptions = { createdAt: -1 };
+
+            if (sortBy === 'oldest') {
+                sortOptions = { createdAt: 1 };
+            }
+
+            const { groups, totalCount } = await groupDao.getGroupsPaginated(email, limit, skip, sortOptions);
+
+            response.status(200).json({
+                groups: groups,
+                pagination: {
+                    totalItems: totalCount,
+                    totalPages: Math.ceil(totalCount / limit),
+                    currentPage: page,
+                    itemsPerPage: limit
+                }
+            });
         } catch (error) {
+            console.error(error);
             response.status(500).json({ message: "Error fetching groups" });
         }
     },

@@ -3,19 +3,29 @@ import { serverEndpoint } from "../config/appConfig";
 import { useEffect, useState } from "react";
 import GroupCard from "../components/GroupCard";
 import CreateGroupModal from "../components/CreateGroupModal";
+import { usePermission } from "../rbac/userPermissions";
 
 function Groups() {
     const [groups, setGroups] = useState([]);
     const [loading, setLoading] = useState(true);
     const [show, setShow] = useState(false);
+    const permissions = usePermission();
 
-    const fetchGroups = async () => {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [limit] = useState(3);
+    const [sortBy, setSortBy] = useState("newest");
+
+    const fetchGroups = async (page = 1) => {
         try {
             const response = await axios.get(
-                `${serverEndpoint}/groups/my-groups`,
+                `${serverEndpoint}/groups/my-groups?page=${page}&limit=${limit}&sortBy=${sortBy}`,
                 { withCredentials: true }
             );
-            setGroups(response.data);
+
+            setGroups(response?.data?.groups ?? []);
+            setTotalPages(response?.data?.pagination?.totalPages ?? 1);
+            setCurrentPage(response?.data?.pagination?.currentPage ?? 1);
         } catch (error) {
             console.log(error);
         } finally {
@@ -23,22 +33,31 @@ function Groups() {
         }
     };
 
-    const handleGroupUpdateSuccess = (data) => {
-        setGroups((prevGroups) => {
-            const exists = prevGroups.some((group) => group._id === data._id);
-            if (exists) {
-                return prevGroups.map((group) =>
-                    group._id === data._id ? data : group
-                );
-            } else {
-                return [data, ...prevGroups];
-            }
-        });
+    const handleGroupUpdateSuccess = () => {
+        // Default to 1st page whenever there is an update to the group,
+        // or new group is added. This logic can be customized as per the
+        // user experience you want to provide. You can choose to keep the user
+        // on the same page or go to last page. No right or wrong answers here!
+        if (currentPage === 1) {
+            fetchGroups(1);
+        } else {
+            // Changing the page triggers the effect below, which refetches.
+            setCurrentPage(1);
+        }
     };
 
+    // Triggers call to fetchGroups when the component is rendered for the very
+    // first time and also whenever value of the currentPage/sortBy state variable
+    // changes.
     useEffect(() => {
-        fetchGroups();
-    }, []);
+        fetchGroups(currentPage);
+    }, [currentPage, sortBy]);
+
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
 
     if (loading) {
         return (
@@ -72,17 +91,33 @@ function Groups() {
                         expenses in one click.
                     </p>
                 </div>
+
                 <div className="col-md-4 text-center text-md-end">
-                    <button
-                        className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
-                        onClick={() => {
-                            console.log("Create Group Clicked");
-                            setShow(true);
-                        }}
-                    >
-                        <i className="bi bi-plus-lg me-2"></i>
-                        New Group
-                    </button>
+                    <div className="d-flex align-items-center justify-content-md-end gap-2">
+                        <label className="text-muted small mb-0">Sort:</label>
+                        <select
+                            className="form-select form-select-sm rounded-pill w-auto"
+                            value={sortBy}
+                            onChange={(e) => {
+                                setSortBy(e.target.value);
+                                // Reset to 1st page to show newly sorted results first.
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+
+                        {permissions.canCreateGroups && (
+                            <button
+                                className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
+                                onClick={() => setShow(true)}
+                            >
+                                <i className="bi bi-plus-lg me-2"></i>
+                                New Group
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -104,12 +139,14 @@ function Groups() {
                         You haven't joined any groups yet. Create a group to
                         start splitting bills with your friends or roommates!
                     </p>
-                    <button
-                        className="btn btn-outline-primary rounded-pill px-4"
-                        onClick={() => setShow(true)}
-                    >
-                        Get Started
-                    </button>
+                    {permissions.canCreateGroups && (
+                        <button
+                            className="btn btn-outline-primary rounded-pill px-4"
+                            onClick={() => setShow(true)}
+                        >
+                            Get Started
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -124,6 +161,57 @@ function Groups() {
                         </div>
                     ))}
                 </div>
+            )}
+
+            {totalPages > 1 && (
+                <nav className="mt-5 d-flex justify-content-center">
+                    <ul className="pagination shadow-sm">
+                        {/* Previous page button link */}
+                        <li
+                            className={`page-item ${
+                                currentPage === 1 ? "disabled" : ""
+                            }`}
+                        >
+                            <button
+                                className="page-link"
+                                onClick={() => handlePageChange(currentPage - 1)}
+                            >
+                                &laquo;
+                            </button>
+                        </li>
+
+                        {/* ...Array(totalPages) generates array of size totalPages with empty (undefined) values */}
+                        {[...Array(totalPages)].map((num, index) => (
+                            <li
+                                key={index + 1}
+                                className={`page-item ${
+                                    currentPage === index + 1 ? "active" : ""
+                                }`}
+                            >
+                                <button
+                                    className="page-link"
+                                    onClick={() => handlePageChange(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+
+                        {/* Next page button link */}
+                        <li
+                            className={`page-item ${
+                                currentPage === totalPages ? "disabled" : ""
+                            }`}
+                        >
+                            <button
+                                className="page-link"
+                                onClick={() => handlePageChange(currentPage + 1)}
+                            >
+                                &raquo;
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
             )}
 
             <CreateGroupModal

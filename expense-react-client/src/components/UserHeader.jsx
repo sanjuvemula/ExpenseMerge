@@ -1,15 +1,12 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 function UserHeader() {
     const user = useSelector((state) => state.userDetails);
-    const location = useLocation();
 
-    // Helper to set active class
-    const isActive = (path) =>
-        location.pathname === path
-            ? "active fw-bold text-primary"
-            : "text-secondary";
+    // These screens are admin-only, so don't advertise them to other roles.
+    // Accounts created before roles existed default to admin.
+    const isAdmin = (user?.role || "admin") === "admin";
 
     return (
         <nav className="navbar navbar-expand-lg bg-white sticky-top border-bottom shadow-sm py-2">
@@ -85,6 +82,38 @@ function UserHeader() {
                                         {user?.email}
                                     </p>
                                 </li>
+                                {isAdmin && (
+                                    <>
+                                        <li>
+                                            <Link
+                                                className="dropdown-item py-2 fw-medium"
+                                                to="/manage-users"
+                                            >
+                                                <i className="bi bi-person-check me-2"></i>{" "}
+                                                Manage Users
+                                            </Link>
+                                        </li>
+                                        <li>
+                                            <Link
+                                                className="dropdown-item py-2 fw-medium"
+                                                to="/manage-payments"
+                                            >
+                                                <i className="bi bi-coin me-2"></i>{" "}
+                                                Manage Credits
+                                            </Link>
+                                        </li>
+                                        <li>
+                                            <Link
+                                                className="dropdown-item py-2 fw-medium"
+                                                to="/manage-subscription"
+                                            >
+                                                <i className="bi bi-card-checklist me-2"></i>{" "}
+                                                Manage Subscriptions
+                                            </Link>
+                                        </li>
+                                        <hr className="m-0" />
+                                    </>
+                                )}
                                 <li>
                                     <Link
                                         className="dropdown-item py-2 text-danger fw-medium"

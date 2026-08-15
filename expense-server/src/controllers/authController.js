@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const { validationResult } = require('express-validator');
+const { ADMIN_ROLE } = require('../services/utility/userRoles');
 
 const authController = {
     login: async (request, response) => {
@@ -17,12 +18,24 @@ const authController = {
 
         const user = await userDao.findByEmail(email);
 
-        const isPasswordMatched = await bcrypt.compare(password, user.password);
+        // Guard against a missing user/password, otherwise bcrypt.compare throws
+        // for an email that isn't registered or a Google-only account.
+        const isPasswordMatched = user?.password
+            ? await bcrypt.compare(password, user.password)
+            : false;
+
         if (user && isPasswordMatched) {
+            // The logic below ensures backward compatibility for users
+            // created before roles were introduced.
+            user.role = user.role ? user.role : ADMIN_ROLE;
+            user.adminId = user.adminId ? user.adminId : user._id;
+
             const token = jwt.sign({
                 name: user.name,
                 email: user.email,
-                id: user._id
+                _id: user._id,
+                role: user.role,
+                adminId: user.adminId
             }, process.env.JWT_SECRET,
                 { expiresIn: '1h' }
             );
@@ -59,7 +72,8 @@ const authController = {
         userDao.create({
             name: name,
             email: email,
-            password: hashedPassword
+            password: hashedPassword,
+            role: ADMIN_ROLE
         })
             .then(u => {
                 return response.status(200).json({
@@ -144,7 +158,8 @@ const authController = {
                 user = await userDao.create({
                     name: name,
                     email: email,
-                    googleId: googleId
+                    googleId: googleId,
+                    role: ADMIN_ROLE
                 });
             }
 
@@ -152,7 +167,9 @@ const authController = {
                 name: user.name,
                 email: user.email,
                 googleId: user.googleId,
-                id: user._id
+                _id: user._id,
+                role: user.role ? user.role : ADMIN_ROLE,
+                adminId: user.adminId ? user.adminId : user._id
             }, process.env.JWT_SECRET,
                 { expiresIn: '1h' }
             );

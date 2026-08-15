@@ -74,8 +74,11 @@ function CreateGroupModal({ show, onHide, onSuccess }) {
                 onHide();
             } catch (error) {
                 console.error(error);
+                // Surface server-side reasons such as running out of credits.
                 setErrors({
-                    message: "Something went wrong. Please try again later.",
+                    message:
+                        error?.response?.data?.message ||
+                        "Something went wrong. Please try again later.",
                 });
             } finally {
                 setLoading(false);
